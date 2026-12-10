@@ -1,0 +1,28 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "aufgabenliste",
+      "intents": [
+        { "name": "AMAZON.CancelIntent", "samples": [] },
+        { "name": "AMAZON.HelpIntent", "samples": [] },
+        { "name": "AMAZON.StopIntent", "samples": [] },
+        { "name": "AMAZON.NavigateHomeIntent", "samples": [] },
+        {
+          "name": "AddTaskIntent",
+          "slots": [ { "name": "task", "type": "AMAZON.SearchQuery" } ],
+          "samples": [
+            "füge {task} hinzu",
+            "füge {task} zur liste hinzu",
+            "neue aufgabe {task}",
+            "notiere {task}",
+            "schreibe {task} auf",
+            "setze {task} auf die liste",
+            "erinnere mich an {task}",
+            "{task} hinzufügen"
+          ]
+        }
+      ],
+      "types": []
+    }
+  }
+}
