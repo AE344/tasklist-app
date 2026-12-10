@@ -1242,8 +1242,25 @@ function TodoApp() {
 
   function bumpOverdueToToday() {
     const today = todayISO();
-    setTasks((ts) => ts.map((t) => (isOverdue(t) ? { ...t, due: today } : t)));
+    setTasks((ts) => ts.map((t) => (isOverdue(t) && !(t.birthDate && yearlyCatIds.has(t.category)) ? { ...t, due: today } : t)));
   }
+
+  // Self-heal: a birthday/anniversary entry must always be due on its own day (earlier "bump to today" moved some).
+  useEffect(() => {
+    if (!dataLoaded) return;
+    setTasks((ts) => {
+      let changed = false;
+      const out = ts.map((t) => {
+        if (t.completed || !t.birthDate || !t.due || !yearlyCatIds.has(t.category)) return t;
+        const b = parseBirth(t.birthDate);
+        if (!b || t.due.slice(5) === birthdayInYear(b, +t.due.slice(0, 4)).slice(5)) return t;
+        changed = true;
+        return { ...t, due: nextBirthdayISO(t.birthDate) };
+      });
+      return changed ? out : ts;
+    });
+  }, [dataLoaded, yearlyCatIds]);
+
 
   function openEdit(task) {
     setEditDraft({
