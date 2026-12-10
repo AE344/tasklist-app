@@ -20,7 +20,16 @@ async function applyUpdate() {
     const keys = await caches.keys();
     await Promise.all(keys.map((k) => caches.delete(k)));
   } catch (e) { /* ignore */ }
+  try { localStorage.setItem("tl-updated", String(Date.now())); } catch (e) { /* ignore */ }
   location.reload();
+}
+
+function toast(text) {
+  const t = document.createElement("div");
+  t.setAttribute("style", "position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:20000;background:#7CB93C;color:#fff;padding:10px 16px;border-radius:12px;font:600 13px Inter,system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.25)");
+  t.textContent = text;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 6000);
 }
 
 function showBanner() {
@@ -34,8 +43,13 @@ function showBanner() {
 }
 
 export function startUpdateCheck() {
+  try {
+    const at = +localStorage.getItem("tl-updated");
+    if (at) { localStorage.removeItem("tl-updated"); if (Date.now() - at < 5 * 60 * 1000) setTimeout(() => toast("✓ TASKLIST wurde auf die neue Version aktualisiert"), 800); }
+  } catch (e) { /* ignore */ }
   setTimeout(check, 3000);
-  setInterval(check, 10 * 60 * 1000);
+  setInterval(check, 3 * 60 * 1000);
+  window.addEventListener("focus", check);
   let hiddenAt = 0;
   document.addEventListener("visibilitychange", async () => {
     if (document.visibilityState === "hidden") { hiddenAt = Date.now(); return; }
