@@ -12,7 +12,6 @@ function createWindow() {
   win = new BrowserWindow({
     width: 1400, height: 900, minWidth: 420, minHeight: 500,
     backgroundColor: "#FAFAFA",
-    titleBarStyle: "hiddenInset",
     icon: path.join(__dirname, "icon.png"),
     webPreferences: { contextIsolation: true, nodeIntegration: false, spellcheck: true },
   });

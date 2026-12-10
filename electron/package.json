@@ -1,7 +1,7 @@
 {
   "name": "tasklist",
   "productName": "TASKLIST",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "TASKLIST Mac-App",
   "main": "main.js",
   "author": "AE344",
