@@ -172,11 +172,11 @@ export async function initBackend() {
   window.__assetUrl = assetUrl;
   window.__tasklistSignOut = async () => { await sb.auth.signOut(); location.reload(); };
   window.claude = { use: async (name) => caps[name] || null };
-  if (/[?&]import\b/.test(location.search)) await importScreen();
+  if (/[?&](import|restore)\b/.test(location.search)) await importScreen(/[?&]restore\b/.test(location.search));
 }
 
 // Einmaliger Import der Export-Datei aus der alten Claude-Version: Seite mit ?import öffnen.
-function importScreen() {
+function importScreen(restore) {
   return new Promise((resolve) => {
     const wrap = document.createElement("div");
     wrap.setAttribute("style", "position:fixed;inset:0;z-index:30000;background:#FAFAFA;display:flex;align-items:center;justify-content:center;padding:20px;font-family:Inter,system-ui,sans-serif");
@@ -194,6 +194,24 @@ function importScreen() {
       try {
         const j = JSON.parse(await file.text());
         const path = "data/users/" + session.user.id;
+        if (restore) {
+          // Nur Fälligkeitsdaten zurücksetzen: Aufgaben, die jetzt auf HEUTE stehen, vorher aber ein anderes Datum hatten.
+          const d = new Date(); const today = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+          const { data: cur, error: e1 } = await sb.from("docs").select("id,data").eq("collection", path);
+          if (e1) throw e1;
+          const fix = [];
+          (cur || []).forEach((r) => {
+            const old = (j.docs || {})[r.id];
+            if (old && r.id.startsWith("t_") && r.data && !r.data.completed && r.data.due === today && old.due && old.due !== today) {
+              fix.push({ collection: path, id: r.id, data: { ...r.data, due: old.due }, updated_at: new Date().toISOString() });
+            }
+          });
+          if (fix.length) { const { error } = await sb.from("docs").upsert(fix, { onConflict: "collection,id" }); if (error) throw error; }
+          msg.style.color = "#5B8C1E";
+          msg.textContent = "Fertig: " + fix.length + " Fälligkeitsdaten wiederhergestellt. Seite lädt neu …";
+          setTimeout(() => { location.href = location.pathname; }, 1800);
+          return;
+        }
         const rows = Object.entries(j.docs || {}).map(([id, data]) => ({ collection: path, id, data, updated_at: new Date().toISOString() }));
         let done = 0;
         for (let i = 0; i < rows.length; i += 10) {
