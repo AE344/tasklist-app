@@ -1,0 +1,17 @@
+{
+  "name": "tasklist",
+  "productName": "TASKLIST",
+  "version": "1.0.0",
+  "description": "TASKLIST Mac-App",
+  "main": "main.js",
+  "author": "AE344",
+  "license": "UNLICENSED",
+  "devDependencies": { "electron": "^33.0.0", "electron-builder": "^25.1.8" },
+  "build": {
+    "appId": "at.stargroup.tasklist",
+    "productName": "TASKLIST",
+    "files": ["main.js", "offline.html", "package.json"],
+    "mac": { "category": "public.app-category.productivity", "icon": "icon.png", "target": ["dmg"] },
+    "dmg": { "title": "TASKLIST" }
+  }
+}
