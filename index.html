@@ -25,6 +25,16 @@
 </head>
 <body>
 <div id="root"></div>
+<script>
+  // Mac-App (Electron, ausgeblendete Titelleiste): schmaler Streifen zum Verschieben des Fensters
+  if (/Electron/.test(navigator.userAgent) && /Mac/.test(navigator.platform)) {
+    var st = document.createElement("style");
+    st.textContent = "#win-drag{position:fixed;top:0;left:0;right:0;height:28px;-webkit-app-region:drag;z-index:2147483000}@media print{#win-drag{display:none}}";
+    document.head.appendChild(st);
+    var dg = document.createElement("div"); dg.id = "win-drag"; document.body.appendChild(dg);
+    document.documentElement.style.paddingTop = "28px";
+  }
+</script>
 <script src="./config.js"></script>
 <script type="module" src="./src/main.jsx"></script>
 </body>
