@@ -172,4 +172,40 @@ export async function initBackend() {
   window.__assetUrl = assetUrl;
   window.__tasklistSignOut = async () => { await sb.auth.signOut(); location.reload(); };
   window.claude = { use: async (name) => caps[name] || null };
+  if (/[?&]import\b/.test(location.search)) await importScreen();
+}
+
+// Einmaliger Import der Export-Datei aus der alten Claude-Version: Seite mit ?import öffnen.
+function importScreen() {
+  return new Promise((resolve) => {
+    const wrap = document.createElement("div");
+    wrap.setAttribute("style", "position:fixed;inset:0;z-index:30000;background:#FAFAFA;display:flex;align-items:center;justify-content:center;padding:20px;font-family:Inter,system-ui,sans-serif");
+    wrap.innerHTML = `<div style="max-width:380px;background:#fff;border:1px solid #E4E4E7;border-radius:16px;padding:26px;text-align:center">
+      <div style="font:800 22px 'Space Grotesk',Inter,sans-serif;margin-bottom:8px"><span style="color:#7CB93C">TASK</span>LIST – Import</div>
+      <div style="font-size:13px;color:#71717A;margin-bottom:14px">Bitte die Datei <b>tasklist-export.json</b> auswählen. Bestehende Einträge mit gleicher ID werden überschrieben.</div>
+      <input type="file" accept=".json,application/json" data-f style="margin-bottom:12px">
+      <div data-msg style="font-size:13px;min-height:18px;margin-bottom:10px"></div>
+      <button data-skip style="padding:9px 16px;border:1px solid #D4D4D8;border-radius:10px;background:#fff;cursor:pointer">Überspringen</button></div>`;
+    document.body.appendChild(wrap);
+    const msg = wrap.querySelector("[data-msg]");
+    wrap.querySelector("[data-skip]").onclick = () => { wrap.remove(); resolve(); };
+    wrap.querySelector("[data-f]").onchange = async (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      try {
+        const j = JSON.parse(await file.text());
+        const path = "data/users/" + session.user.id;
+        const rows = Object.entries(j.docs || {}).map(([id, data]) => ({ collection: path, id, data, updated_at: new Date().toISOString() }));
+        let done = 0;
+        for (let i = 0; i < rows.length; i += 10) {
+          const { error } = await sb.from("docs").upsert(rows.slice(i, i + 10), { onConflict: "collection,id" });
+          if (error) throw error;
+          done += Math.min(10, rows.length - i);
+          msg.textContent = done + " / " + rows.length + " …";
+        }
+        msg.style.color = "#5B8C1E";
+        msg.textContent = "Fertig: " + rows.length + " Einträge importiert. Seite lädt neu …";
+        setTimeout(() => { location.href = location.pathname; }, 1500);
+      } catch (err) { msg.style.color = "#DC2626"; msg.textContent = "Fehler: " + (err.message || err); }
+    };
+  });
 }
